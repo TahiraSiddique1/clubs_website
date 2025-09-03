@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>Map with Peaks</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <!-- Leaflet CSS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet-compass/dist/leaflet-compass.css" />
+  <style>
+    body { margin: 0; }
+    #map { height: 100vh; }
+    .legend {
+      background: white;
+      padding: 8px;
+      line-height: 18px;
+      color: #333;
+      font-size: 14px;
+      border-radius: 5px;
+      box-shadow: 0 0 5px rgba(0,0,0,0.3);
+    }
+    .legend i {
+      width: 18px;
+      height: 18px;
+      float: left;
+      margin-right: 8px;
+      opacity: 0.8;
+    }
+    .star-marker {
+      font-size: 12px;  
+      text-align: center;
+      line-height: 12px;
+    }
+  </style>
+</head>
+<body>
+<div id="map"></div>
+
+<!-- Leaflet JS -->
+<script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+<script src="https://unpkg.com/leaflet-compass/dist/leaflet-compass.min.js"></script>
+
+<script>
+// Centered roughly on California
+var map = L.map('map').setView([37.5, -119.5], 6);
+
+
+  // --- Base Layers ---
+  var osm = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 19,
+    attribution: '© OpenStreetMap contributors'
+  }).addTo(map);
+
+  var relief = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Elevation/World_Hillshade/MapServer/tile/{z}/{y}/{x}', {
+    maxZoom: 13,
+    attribution: 'Tiles © Esri — Source: USGS, NOAA'
+  });
+
+  var satellite = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+    maxZoom: 19,
+    attribution: 'Tiles © Esri, Maxar, Earthstar Geographics'
+  });
+
+  // ✅ New Topo basemap
+  var usgsTopo = L.tileLayer('https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/{z}/{y}/{x}', {
+    maxZoom: 20,
+    attribution: 'Tiles courtesy of <a href="https://usgs.gov/">USGS</a>'
+  });
+
+  var baseMaps = {
+    "OpenStreetMap": osm,
+    "Relief": relief,
+    "Satellite": satellite,
+    "USGS Topo": usgsTopo
+  };
+
+ 
+
+
+  // All Peaks Layer 
+  var peaksLayer = L.geoJSON(null, {
+    pointToLayer: function(feature, latlng) {
+      var elev = feature.properties.peak_elevation || 0;
+      return L.circleMarker(latlng, {
+        radius: 4,
+        color: "#000",
+        weight: 0.5,
+        opacity: 1,
+        fillOpacity: 0.8
+      });
+    },
+    onEachFeature: function(feature, layer) {
+      if (feature.properties) {
+        let name = feature.properties.Peak_name_complete || "N/A";
+        let area = feature.properties.Peak_region || "N/A";
+        let elev = feature.properties.peak_elevation || "N/A";
+        let coords = feature.geometry && feature.geometry.coordinates
+          ? `${feature.geometry.coordinates[1].toFixed(6)}, ${feature.geometry.coordinates[0].toFixed(6)}`
+          : "N/A";
+        let link = feature.properties.peak_page_url_final|| "#";
+
+        let popupContent = `
+          <b>${name}</b><br>
+          <b>Area:</b> ${area}<br>
+          <b>Elevation:</b> ${elev}<br>
+          <b>Coordinates:</b> ${coords}<br>
+          <a href="${link}" target="_blank">More Info</a>
+        `;
+        layer.bindPopup(popupContent);
+
+        // Tooltip with delay
+        if (feature.properties.peak_name) {
+          let tooltip = L.tooltip({
+            direction: "top",
+            offset: [0, -6],
+            opacity: 0.9
+          }).setContent(feature.properties.peak_name);
+
+          let hoverTimeout;
+          layer.on("mouseover", function(e) {
+            hoverTimeout = setTimeout(() => {
+              layer.bindTooltip(tooltip).openTooltip();
+            }, 200);
+          });
+          layer.on("mouseout", function(e) {
+            clearTimeout(hoverTimeout);
+            layer.closeTooltip();
+          });
+        }
+      }
+    }
+  });
+
+  // Stars Only Layer
+  var starsOnlyLayer = L.geoJSON(null, {
+    pointToLayer: function(feature, latlng) {
+      if (feature.properties.peak_staremblem) {
+        return L.marker(latlng, {
+          icon: L.divIcon({
+            html: "⭐",
+            className: "star-marker",
+            iconSize: [12, 12]
+          })
+        });
+      }
+    }
+  });
+
+  // --- County Boundaries Layer ---
+  var countyBoundaryLayer = L.geoJSON(null, {
+    style: function (feature) {
+      return {
+        color: "blue",
+        weight: 1.5,
+        fillOpacity: 0
+      };
+    },
+    onEachFeature: function (feature, layer) {
+      if (feature.properties) {
+        layer.bindPopup("<b>County:</b> " + (feature.properties.NAME_2 || "Unknown"));
+      }
+    }
+  });
+
+  fetch("usa2.json")
+    .then(res => res.json())
+    .then(data => {
+      countyBoundaryLayer.addData(data);
+    });
+
+  // --- National Forest Boundaries Layer ---
+  var forestBoundaryLayer = L.geoJSON(null, {
+    style: function (feature) {
+      return {
+        color: "green",
+        weight: 1,
+        dashArray: "4,2",
+        fillOpacity: 0.1
+      };
+    },
+    onEachFeature: function (feature, layer) {
+      if (feature.properties) {
+        layer.bindPopup("<b>Forest:</b> " + (feature.properties.FORESTNAME || "National Forest"));
+      }
+    }
+  });
+
+  fetch("forrest.json")
+    .then(res => res.json())
+    .then(data => {
+      forestBoundaryLayer.addData(data);
+    });
+
+  // Load peaks data
+  fetch("peaks.geojson")
+    .then(res => res.json())
+    .then(data => {
+      peaksLayer.addData(data).addTo(map);
+      starsOnlyLayer.addData(data);
+      map.fitBounds(peaksLayer.getBounds());
+    });
+
+  // Custom Zoom with Home Button
+  L.Control.ZoomHome = L.Control.Zoom.extend({
+    onAdd: function(map) {
+      var container = L.Control.Zoom.prototype.onAdd.call(this, map);
+
+      // create home button
+      var homeButton = L.DomUtil.create('a', 'leaflet-control-zoom-home', container);
+      homeButton.innerHTML = '⌂';
+      homeButton.title = 'Reset View';
+
+      L.DomEvent.on(homeButton, 'click', function(e){
+        L.DomEvent.stopPropagation(e);
+        L.DomEvent.preventDefault(e);
+        map.fitBounds(peaksLayer.getBounds());
+      });
+
+      container.insertBefore(homeButton, container.children[1]);
+      return container;
+    }
+  });
+
+  // replace default zoom with custom zoom+home
+  map.removeControl(map.zoomControl);
+  map.addControl(new L.Control.ZoomHome({ position: 'topleft' }));
+
+ 
+
+  // Layer control
+  var overlayMaps = {
+    "Peaks": peaksLayer,
+    "Star Peaks": starsOnlyLayer,
+    "County Boundaries": countyBoundaryLayer,
+    "National Forests": forestBoundaryLayer,
+      };
+  L.control.layers(baseMaps, overlayMaps).addTo(map);
+</script>
+</body>
+</html>
