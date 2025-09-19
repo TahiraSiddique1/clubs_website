@@ -9,14 +9,14 @@ This web app helps tourists **plan trips, discover peaks, and navigate easily** 
 
 ## ✨ Features  
 
-✅ **Multiple Map Views** – OpenStreetMap, Relief, Satellite, USGS Topo.  
-✅ **Peaks & Starred Peaks** – view all peaks, highlight favorites with ⭐.  
-✅ **County & Forest Boundaries** – understand geography while exploring.  
-✅ **Interactive Popups & Tooltips** – peak details at your fingertips.  
-✅ **Custom Controls** – zoom buttons + home reset.  
-✅ **Legend & Compass** – tourist-friendly navigation.  
-✅ **Search Functionality** – quickly find peaks by name.  
-✅ **Tourist Add-ons** – (optional) photos, trails, and live weather.  
+✅ **Multiple Map Views**: OpenStreetMap, Relief, Satellite, USGS Topo.  
+✅ **Peaks & Starred Peaks**: View all peaks, highlight favorites with ⭐.  
+✅ **County & Forest Boundaries**: Understand geography and administrtive boundaries while exploring.  
+✅ **Interactive Popups & Tooltips**:  peak details at your fingertips.  
+✅ **Custom Controls**:  zoom buttons + home reset.  
+✅ **Legend & Compass**: tourist-friendly navigation.  
+✅ **Search Functionality**:  quickly find peaks by name.  
+✅ **Tourist Add-ons**:  (optional) photos, trails, and live weather.  
 
 ## 🎯 Purpose  
 
